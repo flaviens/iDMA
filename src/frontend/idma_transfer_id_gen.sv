@@ -26,16 +26,18 @@ module idma_transfer_id_gen #(
     //--------------------------------------
     logic [IdWidth-1:0] next_d, next_q, completed_d, completed_q;
 
-    // count up on events
+    // count up on events. IDs `0` and `1` are reserved as sentinel values
+    // (`completed_q` is initialized to `1` to mean "no completions yet"),
+    // so the wrap on issue skips them: `'1 -> 2`. When `issue_i` is low,
+    // the counter must hold at `'1` until the next issue --- the default
+    // `next_d = next_q` covers that, and no override is needed.
     always_comb begin : proc_next_id
         // default
         next_d = next_q;
-        // overflow
+        // overflow on issue: skip 0 and 1
         if (next_q == '1) begin
             if (issue_i)
                 next_d = 'h2;
-            else
-                next_d = 'h1;
         // request
         end else begin
             if (issue_i)
@@ -46,12 +48,10 @@ module idma_transfer_id_gen #(
     always_comb begin : proc_next_completed
         // default
         completed_d = completed_q;
-        // overflow
+        // overflow on retire: skip 0 and 1
         if (completed_q == '1) begin
             if (retire_i)
                 completed_d = 'h2;
-            else
-                completed_d = 'h1;
         // request
         end else begin
             if (retire_i)
